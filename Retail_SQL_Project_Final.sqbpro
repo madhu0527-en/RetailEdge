@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8"?><sqlb_project><db path="C:/Users/Madhu Shree/OneDrive/Desktop/DataAnalytics_RetailEdge_MADHUSHREEJ_24BAI022.zip/RetailEdge Sales Data.xlsx" readonly="0" foreign_keys="1" case_sensitive_like="0" temp_store="0" wal_autocheckpoint="1000" synchronous="2"/><attached/><window><main_tabs open="structure browser pragmas query" current="3"/></window><tab_structure><column_width id="0" width="300"/><column_width id="1" width="0"/><column_width id="2" width="100"/><column_width id="3" width="2421"/><column_width id="4" width="0"/><expanded_item id="0" parent="1"/><expanded_item id="1" parent="1"/><expanded_item id="2" parent="1"/><expanded_item id="3" parent="1"/></tab_structure><tab_browse><table title="Dim_Product" custom_title="0" dock_id="1" table="4,11:mainDim_Product"/><dock_state state="000000ff00000000fd00000001000000020000000000000000fc0100000001fb000000160064006f0063006b00420072006f00770073006500310100000000ffffffff0000011300ffffff000000000000000000000004000000040000000800000008fc00000000"/><default_encoding codec=""/><browse_table_settings/></tab_browse><tab_sql><sql name="SQL 1">SELECT 
+    p.Product_Name,
+    SUM(f.Sales_Amount) AS Total_Revenue
+FROM Fact_Sales f
+INNER JOIN Dim_Product p
+ON f.Product_ID = p.Product_ID
+GROUP BY p.Product_Name
+ORDER BY Total_Revenue DESC
+LIMIT 5;
+PRAGMA table_info(Dim_Product);
+SELECT 
+    s.Store_City,
+    SUM(f.Sales_Amount) * 1.0 / COUNT(DISTINCT f.Order_ID) AS AOV
+FROM Fact_Sales f
+INNER JOIN Dim_Product p
+    ON f.Product_ID = p.Product_ID
+INNER JOIN Dim_Store s
+    ON f.Store_ID = s.Store_ID
+WHERE p.Product_Category = 'Apparel'
+GROUP BY s.Store_City
+ORDER BY AOV DESC
+LIMIT 10;
+PRAGMA table_info(Dim_Store);
+SELECT 
+    s.Region,
+    SUM(f.Sales_Amount) AS Total_Revenue,
+    COUNT(DISTINCT f.Order_ID) AS Total_Transactions
+FROM Fact_Sales f
+INNER JOIN Dim_Store s
+    ON f.Store_ID = s.Store_ID
+GROUP BY s.Region
+ORDER BY Total_Revenue DESC;
+WITH Store_Performance AS (
+    SELECT 
+        s.Region,
+        s.Store_City,
+        SUM(f.Sales_Amount) AS Total_Sales
+    FROM Fact_Sales f
+    INNER JOIN Dim_Store s
+        ON f.Store_ID = s.Store_ID
+    GROUP BY s.Region, s.Store_City
+)
+
+SELECT 
+    Region,
+    Store_City,
+    Total_Sales,
+    RANK() OVER (PARTITION BY Region ORDER BY Total_Sales DESC) AS Store_Rank
+FROM Store_Performance
+ORDER BY Region, Store_Rank;
+PRAGMA table_info(Fact_Sales);
+SELECT 
+    f.Order_ID,
+    s.Store_City,
+    p.Product_Name,
+    f.Sales_Amount,
+    f.Profit_Pct
+FROM Fact_Sales f
+INNER JOIN Dim_Product p
+    ON f.Product_ID = p.Product_ID
+INNER JOIN Dim_Store s
+    ON f.Store_ID = s.Store_ID
+WHERE p.Product_Category = 'Electronics'
+  AND s.Region = 'Karnataka'
+ORDER BY f.Profit_Pct DESC;
+PRAGMA table_info(Dim_Store);
+PRAGMA table_info(Dim_Product);
+SELECT 
+    s.Store_City,
+    SUM(f.Sales_Amount) * 1.0 / COUNT(DISTINCT f.Order_ID) AS AOV
+FROM Fact_Sales f
+INNER JOIN Dim_Product p
+    ON f.Product_ID = p.Product_ID
+INNER JOIN Dim_Store s
+    ON f.Store_ID = s.Store_ID
+WHERE p.Product_Category = 'Apparel'
+GROUP BY s.Store_City
+ORDER BY AOV DESC
+LIMIT 10;
+SELECT 
+    s.Region,
+    SUM(f.Sales_Amount) AS Total_Revenue
+FROM Fact_Sales f
+INNER JOIN Dim_Store s
+    ON f.Store_ID = s.Store_ID
+GROUP BY s.Region
+ORDER BY Total_Revenue DESC;
+SELECT 
+    s.Store_City,
+    SUM(f.Sales_Amount) * 1.0 / COUNT(DISTINCT f.Order_ID) AS AOV
+FROM Fact_Sales f
+INNER JOIN Dim_Store s
+    ON f.Store_ID = s.Store_ID
+GROUP BY s.Store_City
+ORDER BY AOV DESC;
+WITH Store_Revenue AS (
+    SELECT 
+        s.Region,
+        f.Store_ID,
+        SUM(f.Sales_Amount) AS Total_Sales
+    FROM Fact_Sales f
+    INNER JOIN Dim_Store s
+        ON f.Store_ID = s.Store_ID
+    GROUP BY s.Region, f.Store_ID
+)
+
+SELECT 
+    Region,
+    Store_ID,
+    Total_Sales,
+    RANK() OVER (PARTITION BY Region ORDER BY Total_Sales DESC) AS Store_Rank
+FROM Store_Revenue;
+WITH Store_Revenue AS (
+    SELECT 
+        s.Region,
+        f.Store_ID,
+        SUM(f.Sales_Amount) AS Total_Sales
+    FROM Fact_Sales f
+    INNER JOIN Dim_Store s
+        ON f.Store_ID = s.Store_ID
+    GROUP BY s.Region, f.Store_ID
+),
+Ranked_Stores AS (
+    SELECT 
+        Region,
+        Store_ID,
+        Total_Sales,
+        RANK() OVER (PARTITION BY Region ORDER BY Total_Sales DESC) AS Store_Rank
+    FROM Store_Revenue
+)
+
+SELECT *
+FROM Ranked_Stores
+WHERE Store_Rank = 1;
+SELECT COUNT(*) FROM Fact_Sales;
+SELECT 
+    f.Order_ID,
+    s.Store_City,
+    p.Product_Name,
+    f.Sales_Amount,
+    f.Profit_Pct
+FROM Fact_Sales f
+INNER JOIN Dim_Product p
+    ON f.Product_ID = p.Product_ID
+INNER JOIN Dim_Store s
+    ON f.Store_ID = s.Store_ID
+WHERE p.Product_Category = 'Electronics'
+AND s.Region = 'Karnataka'
+ORDER BY f.Profit_Pct DESC;
+
+
+WITH Monthly_Revenue AS (
+    SELECT
+        strftime('%Y-%m', Order_Date) AS Month,
+        SUM(Sales_Amount) AS Revenue
+    FROM Fact_Sales
+    GROUP BY Month
+)
+
+SELECT
+    Month,
+    Revenue,
+    SUM(Revenue) OVER (
+        ORDER BY Month
+    ) AS Running_Total
+FROM Monthly_Revenue
+ORDER BY Month;
+
+
+SELECT
+    p.Product_Name,
+    SUM(f.Quantity_Sold) AS Total_Quantity,
+    AVG(f.Profit_Pct) AS Avg_Profit
+FROM Fact_Sales f
+INNER JOIN Dim_Product p
+ON f.Product_ID = p.Product_ID
+GROUP BY p.Product_Name
+HAVING Avg_Profit &lt; 10
+ORDER BY Total_Quantity DESC
+LIMIT 10;
+</sql><current_tab id="0"/></tab_sql></sqlb_project>
